@@ -1821,26 +1821,32 @@ def get_resume_preview(object_name):
 
 def results_xlsx(candidates):
     """Build an Excel workbook in memory so exports work on read-only containers."""
-    import pandas as pd
+    from openpyxl import Workbook
 
-    rows = []
+    headers = [
+        'Rank', 'Candidate', 'Overall match score (0-1)',
+        'Semantic similarity (0-1)', 'Exact keyword coverage', 'Matched terms',
+        'Missing terms', 'Achievement evidence', 'Community evidence',
+        'People-skill evidence', 'Employment date evidence',
+    ]
+    workbook = Workbook(write_only=True)
+    sheet = workbook.create_sheet('Results')
+    sheet.append(headers)
     for rank, candidate in enumerate(candidates, start=1):
         analysis = candidate.get('analysis') or {}
-        rows.append({
-            'Rank': rank,
-            'Candidate': candidate.get('name', ''),
-            'Overall match score (0-1)': candidate.get('score', 0),
-            'Semantic similarity (0-1)': candidate.get('semantic_score', candidate.get('score', 0)),
-            'Exact keyword coverage': analysis.get('keyword_coverage', 0),
-            'Matched terms': ', '.join(analysis.get('matched_terms', [])),
-            'Missing terms': ', '.join(analysis.get('missing_terms', [])),
-            'Achievement evidence': ' | '.join(analysis.get('achievement_evidence', [])),
-            'Community evidence': ' | '.join(analysis.get('community_evidence', [])),
-            'People-skill evidence': ' | '.join(analysis.get('people_skill_evidence', [])),
-            'Employment date evidence': ' | '.join(analysis.get('employment_date_evidence', [])),
-        })
+        sheet.append([
+            rank, candidate.get('name', ''), candidate.get('score', 0),
+            candidate.get('semantic_score', candidate.get('score', 0)),
+            analysis.get('keyword_coverage', 0),
+            ', '.join(analysis.get('matched_terms', [])),
+            ', '.join(analysis.get('missing_terms', [])),
+            ' | '.join(analysis.get('achievement_evidence', [])),
+            ' | '.join(analysis.get('community_evidence', [])),
+            ' | '.join(analysis.get('people_skill_evidence', [])),
+            ' | '.join(analysis.get('employment_date_evidence', [])),
+        ])
     output = io.BytesIO()
-    pd.DataFrame(rows).to_excel(output, index=False, engine='openpyxl')
+    workbook.save(output)
     output.seek(0)
     return output
 
